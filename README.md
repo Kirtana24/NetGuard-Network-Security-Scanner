@@ -145,8 +145,6 @@ NetGuard is developed for educational purposes and authorized network security t
 ## Author
 
 **Kirtana Minoy**  
-B.Tech – Computer Engineering  
-Specialization: Cloud Computing and Cybersecurity
 
 ## License
 
