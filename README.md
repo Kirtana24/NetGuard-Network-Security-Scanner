@@ -105,7 +105,20 @@ Open your browser and visit:
 http://127.0.0.1:5000
 ```
 
-## How to Use
+### How to Use
+
+## Access the Application
+
+After starting the Flask application using:
+
+```bash
+python app.py
+```
+Open your web browser and visit:
+
+**http://127.0.0.1:5000/**
+
+The application will be accessible locally while the Flask server is running.
 
 1. Open the NetGuard web application.
 2. Enter an authorized private IPv4 address.
