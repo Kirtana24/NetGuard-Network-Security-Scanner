@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NetGuard | Network Security Scanner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>NetGuard</h1>
+        <p>Network Security Scanner & Vulnerability Assessment Dashboard</p>
+
+        <a href="{{ url_for('history') }}" class="back-link">
+            View Scan History →
+        </a>
+    </header>
+
+    <main>
+
+        <!-- Scan Form -->
+        <section class="scan-card">
+
+            <h2>Start Network Scan</h2>
+
+            <p class="description">
+                Identify open ports, detect services and review
+                basic security risk indicators.
+            </p>
+
+            <div class="notice">
+                Only scan localhost or private networks that you
+                own or have permission to test.
+            </div>
+
+            <form method="POST">
+
+                <label for="target">Target IP Address</label>
+
+                <input
+                    type="text"
+                    id="target"
+                    name="target"
+                    placeholder="Example: 127.0.0.1"
+                    value="{{ target }}"
+                    required
+                >
+
+                <div class="port-inputs">
+
+                    <div>
+                        <label for="start_port">Start Port</label>
+
+                        <input
+                            type="number"
+                            id="start_port"
+                            name="start_port"
+                            min="1"
+                            max="65535"
+                            value="1"
+                            required
+                        >
+                    </div>
+
+                    <div>
+                        <label for="end_port">End Port</label>
+
+                        <input
+                            type="number"
+                            id="end_port"
+                            name="end_port"
+                            min="1"
+                            max="65535"
+                            value="100"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <button type="submit">Start Scan</button>
+
+            </form>
+
+        </section>
+
+
+        <!-- Error Message -->
+        {% if message %}
+        <div class="message">
+            {{ message }}
+        </div>
+        {% endif %}
+
+
+        <!-- Scan Results -->
+        {% if results is not none %}
+
+        <section class="results-card">
+
+            <h2>Scan Results</h2>
+
+            <p class="target-info">
+                <strong>Target IP:</strong> {{ target }}
+            </p>
+
+            <p class="target-info">
+                <strong>Ports Scanned:</strong> {{ results|length }}
+            </p>
+
+            <!-- Existing Summary -->
+            {% set open_count = results|selectattr("status", "equalto", "Open")|list|length %}
+            {% set closed_count = results|selectattr("status", "equalto", "Closed")|list|length %}
+            {% set error_count = results|selectattr("status", "equalto", "Error")|list|length %}
+
+            <div class="summary">
+
+                <div class="summary-box">
+                    <h3>{{ results|length }}</h3>
+                    <p>Total Scanned</p>
+                </div>
+
+                <div class="summary-box">
+                    <h3>{{ open_count }}</h3>
+                    <p>Open Ports</p>
+                </div>
+
+                <div class="summary-box">
+                    <h3>{{ closed_count }}</h3>
+                    <p>Closed Ports</p>
+                </div>
+
+                <div class="summary-box">
+                    <h3>{{ error_count }}</h3>
+                    <p>Errors</p>
+                </div>
+
+            </div>
+
+
+            <!-- Risk Summary -->
+            <h3 class="table-heading">Security Risk Summary</h3>
+
+            <div class="summary">
+
+                <div class="summary-box risk-high">
+                    <h3>{{ high_count }}</h3>
+                    <p>High Risk</p>
+                </div>
+
+                <div class="summary-box risk-medium">
+                    <h3>{{ medium_count }}</h3>
+                    <p>Medium Risk</p>
+                </div>
+
+                <div class="summary-box risk-low">
+                    <h3>{{ low_count }}</h3>
+                    <p>Low Risk</p>
+                </div>
+
+            </div>
+
+
+            <!-- Detailed Port Analysis -->
+            <h3 class="table-heading">Detailed Port Analysis</h3>
+
+            <!-- NEW: Search and Filters -->
+            <div class="filter-container">
+
+                <div class="filter-group">
+                    <label for="searchInput">Search Port or Service</label>
+
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Search e.g. 8000 or HTTP"
+                    >
+                </div>
+
+                <div class="filter-group">
+                    <label for="statusFilter">Filter by Status</label>
+
+                    <select id="statusFilter">
+                        <option value="all">All Statuses</option>
+                        <option value="open">Open</option>
+                        <option value="closed">Closed</option>
+                        <option value="error">Error</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="riskFilter">Filter by Risk</label>
+
+                    <select id="riskFilter">
+                        <option value="all">All Risk Levels</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                        <option value="none">None</option>
+                        <option value="unknown">Unknown</option>
+                    </select>
+                </div>
+
+                <button type="button" id="resetFilters">
+                    Reset Filters
+                </button>
+
+            </div>
+
+
+            <!-- Results Table -->
+            <div class="table-container">
+
+                <table id="resultsTable">
+
+                    <thead>
+                        <tr>
+                            <th>Port</th>
+                            <th>Status</th>
+                            <th>Service</th>
+                            <th>Risk Level</th>
+                            <th>Recommendation</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in results %}
+
+                        <tr
+                            data-status="{{ item.status|lower }}"
+                            data-risk="{{ item.risk|lower }}"
+                        >
+
+                            <td>{{ item.port }}</td>
+
+                            <td>
+                                <span class="status-{{ item.status|lower }}">
+                                    {{ item.status }}
+                                </span>
+                            </td>
+
+                            <td>{{ item.service }}</td>
+
+                            <td>
+                                <span class="risk-{{ item.risk|lower }}">
+                                    {{ item.risk }}
+                                </span>
+                            </td>
+
+                            <td>{{ item.recommendation }}</td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+                <p id="noResults" class="empty-message" hidden>
+                    No matching results found.
+                </p>
+
+            </div>
+
+            <p id="resultCount" class="target-info"></p>
+
+            <p class="disclaimer">
+                Risk levels are preliminary educational indicators
+                based on port numbers. They do not confirm
+                vulnerabilities.
+            </p>
+
+        </section>
+
+        {% endif %}
+
+    </main>
+
+
+    <footer>
+        <p>NetGuard | Educational Network Security Project</p>
+        <p>Built using Python, Flask, HTML, CSS and JavaScript</p>
+    </footer>
+
+
+    <!-- JavaScript for Search and Filtering -->
+    <script>
+
+        const searchInput = document.getElementById("searchInput");
+        const statusFilter = document.getElementById("statusFilter");
+        const riskFilter = document.getElementById("riskFilter");
+        const resetButton = document.getElementById("resetFilters");
+
+        const table = document.getElementById("resultsTable");
+        const noResults = document.getElementById("noResults");
+        const resultCount = document.getElementById("resultCount");
+
+        if (table) {
+
+            const rows = Array.from(
+                table.querySelectorAll("tbody tr")
+            );
+
+            function filterResults() {
+
+                const searchValue = searchInput.value.toLowerCase().trim();
+                const selectedStatus = statusFilter.value;
+                const selectedRisk = riskFilter.value;
+
+                let visibleCount = 0;
+
+                rows.forEach(function(row) {
+
+                    const rowText = row.innerText.toLowerCase();
+                    const rowStatus = row.dataset.status;
+                    const rowRisk = row.dataset.risk;
+
+                    const matchesSearch = rowText.includes(searchValue);
+
+                    const matchesStatus =
+                        selectedStatus === "all" ||
+                        rowStatus === selectedStatus;
+
+                    const matchesRisk =
+                        selectedRisk === "all" ||
+                        rowRisk === selectedRisk;
+
+                    if (
+                        matchesSearch &&
+                        matchesStatus &&
+                        matchesRisk
+                    ) {
+                        row.style.display = "";
+                        visibleCount++;
+                    } else {
+                        row.style.display = "none";
+                    }
+
+                });
+
+                noResults.hidden = visibleCount !== 0;
+
+                resultCount.textContent =
+                    "Showing " + visibleCount + " of " + rows.length + " results";
+            }
+
+
+            searchInput.addEventListener("input", filterResults);
+
+            statusFilter.addEventListener("change", filterResults);
+
+            riskFilter.addEventListener("change", filterResults);
+
+
+            resetButton.addEventListener("click", function() {
+
+                searchInput.value = "";
+                statusFilter.value = "all";
+                riskFilter.value = "all";
+
+                filterResults();
+
+            });
+
+            filterResults();
+
+        }
+
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetGuard - Scan History</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header>
+    <h1>NetGuard</h1>
+    <p>Network Security Scanner and Vulnerability Assessment Dashboard</p>
+
+    <a href="/" class="view-link">Back to Dashboard</a>
+</header>
+
+<main>
+
+    <section class="results-card">
+
+        <h2>Scan History</h2>
+
+        {% if scans %}
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Target IP</th>
+                        <th>Port Range</th>
+                        <th>Total Scanned</th>
+                        <th>Open Ports</th>
+                        <th>Date & Time</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for scan in scans %}
+                    <tr>
+                        <td>{{ scan['id'] }}</td>
+                        <td>{{ scan['target'] }}</td>
+                        <td>
+                            {{ scan['start_port'] }} -
+                            {{ scan['end_port'] }}
+                        </td>
+                        <td>{{ scan['total_scanned'] }}</td>
+                        <td>{{ scan['open_ports'] }}</td>
+                        <td>{{ scan['scan_date'] }}</td>
+                        <td>
+                            <a class="view-link"
+                               href="{{ url_for('view_scan', scan_id=scan['id']) }}">
+                                View Report
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <p class="empty-message">No scan history available yet.</p>
+
+        {% endif %}
+
+    </section>
+
+
+    {% if selected_scan %}
+
+    <section class="results-card">
+
+        <h2>Scan Report #{{ selected_scan['id'] }}</h2>
+
+        <p>
+            <strong>Target IP:</strong>
+            {{ selected_scan['target'] }}
+        </p>
+
+        <p>
+            <strong>Port Range:</strong>
+            {{ selected_scan['start_port'] }} -
+            {{ selected_scan['end_port'] }}
+        </p>
+
+        <p>
+            <strong>Scan Date:</strong>
+            {{ selected_scan['scan_date'] }}
+        </p>
+
+        <p>
+            <strong>Total Ports Scanned:</strong>
+            {{ selected_scan['total_scanned'] }}
+        </p>
+
+        <p>
+            <strong>Open Ports:</strong>
+            {{ selected_scan['open_ports'] }}
+        </p>
+
+        <div class="filter-controls">
+
+            <a class="view-link"
+               href="{{ url_for('export_scan', scan_id=selected_scan['id']) }}">
+                Download CSV Report
+            </a>
+
+            <a class="view-link"
+               href="{{ url_for('export_pdf', scan_id=selected_scan['id']) }}">
+                Download PDF Report
+            </a>
+
+        </div>
+
+        <h3>Detailed Port Analysis</h3>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Port</th>
+                        <th>Status</th>
+                        <th>Service</th>
+                        <th>Risk</th>
+                        <th>Recommendation</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in selected_scan['results'] %}
+
+                    <tr>
+                        <td>{{ item['port'] }}</td>
+                        <td>{{ item['status'] }}</td>
+                        <td>{{ item['service'] }}</td>
+                        <td>{{ item['risk'] }}</td>
+                        <td>{{ item['recommendation'] }}</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="disclaimer">
+            Risk levels are preliminary educational indicators based on
+            port numbers. An open port does not automatically mean that
+            a vulnerability exists.
+        </p>
+
+    </section>
+
+    {% endif %}
+
+</main>
+
+<footer>
+    <p>NetGuard | Network Security Scanner</p>
+</footer>
+
+</body>
+</html>
